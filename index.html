@@ -11,37 +11,43 @@
 <body>
 <header><div class="bar">
 <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Packtext<span class="brand-sub">Studio</span></a>
-<nav aria-label="Редакторы"><button id="inventoryTab" type="button" aria-pressed="true">Инвентарь</button><button id="menuTab" type="button" aria-pressed="false">Main Menu</button><a href="metadata.html">pack.mcmeta</a></nav>
+<nav aria-label="Что изменить в Minecraft"><button id="inventoryTab" type="button" aria-pressed="true">Инвентарь</button><button id="menuTab" type="button" aria-pressed="false">Главное меню</button><a href="metadata.html">Описание пака</a></nav>
 <span class="version">Minecraft Java <b>1.21.4</b></span>
 </div></header>
 <main>
   <div class="heading" id="heading">
-    <div><h1 id="title">Инвентарь</h1><p id="intro">Выбери шаблон слотов и загрузи фото или GIF. Редактор сразу соберёт текстуру.</p></div>
-    <div class="format" id="format">176 × 166 <span>область GUI</span></div>
+    <div><h1 id="title">Фон инвентаря</h1><p id="intro">Выбери расположение слотов и добавь свою картинку. Сайт сам соберёт ресурспак.</p></div>
+    <a class="format" href="#installHelp" id="installJump">Как установить ZIP</a>
   </div>
   <div class="editor">
     <aside aria-label="Настройки проекта">
-      <section id="templatesSection">
-        <div class="section-head"><h2>Шаблон слотов</h2><span id="templateName">Стандартный</span></div>
-        <div id="templates" class="templates"></div>
-      </section>
       <section>
-        <div class="section-head"><h2>Исходник</h2></div>
+        <h2 class="step"><span>1</span> Добавь картинку</h2>
         <label class="drop" id="drop">
-          <input type="file" id="file" accept="image/*">
+          <input type="file" id="file" accept="image/*" aria-label="Выбрать фото или GIF">
           <span class="upload-icon" aria-hidden="true">↑</span>
-          <strong id="uploadTitle">Загрузить фото или GIF</strong>
-          <small id="filename">или перетащи файл сюда</small>
+          <strong id="uploadTitle">Выбрать файл</strong>
+          <small id="filename">PNG, JPG, WebP или GIF</small>
         </label>
-        <small id="animationHelp" class="animation-help" hidden>Для GIF в Minecraft 1.21.4 нужны Animatica и <a href="Packtext-Animatica-Main-Menu-Fix-1.21.4.jar" download>исправление Main Menu</a>.</small>
+        <small id="animationHelp" class="animation-help" hidden>Обычное фото работает без модов. Для GIF в главном меню нужны Animatica и <a href="Packtext-Animatica-Main-Menu-Fix-1.21.4.jar" download>исправление для Minecraft 1.21.4</a>.</small>
       </section>
+      <details id="templatesSection" class="settings">
+        <summary>Шаблон слотов <span id="templateName">Стандартный</span></summary>
+        <div id="templates" class="templates"></div>
+      </details>
+      <details id="inventoryExtras" class="settings">
+        <summary>Дополнительно</summary>
+        <label class="check"><input type="checkbox" id="hideRecipeBook" checked> Скрыть зелёную книгу рецептов</label>
+        <label class="check"><input type="checkbox" id="hideArmorSlots" checked> Скрыть значки пустых слотов брони</label>
+        <small class="animation-help">Книга станет прозрачной, её кнопка по-прежнему работает.</small>
+      </details>
       <section id="menuLayout" hidden>
-        <label for="menuFit">Кадрирование</label>
-        <select id="menuFit"><option value="cover">На весь экран</option><option value="contain">Целиком с фоном</option></select>
+        <label for="menuFit">Как показать картинку</label>
+        <select id="menuFit"><option value="cover">Заполнить экран</option><option value="contain">Показать целиком</option></select>
       </section>
     </aside>
     <div class="workspace">
-      <div class="preview-head"><h2 id="previewTitle">Готовая текстура</h2><div class="preview-tools"><span id="size"></span><button type="button" id="compareToggle" aria-pressed="false" hidden>Сравнить</button></div></div>
+      <div class="preview-head"><h2 class="step"><span>2</span> <b id="previewTitle">Предпросмотр</b></h2><div class="preview-tools"><span id="size"></span><button type="button" id="compareToggle" aria-pressed="false" hidden>Сравнить</button></div></div>
       <div class="stage inventory" id="stage">
         <div class="comparison" id="comparison" hidden>
           <canvas id="original" aria-label="Фото до увеличения"></canvas>
@@ -55,10 +61,26 @@
         <div id="menuEmpty" class="empty" hidden><span aria-hidden="true">▧</span><strong>Загрузи фото или GIF</strong><small>Готовый фон появится здесь</small></div>
       </div>
       <div class="actions">
-        <label>Название пака<input id="packName" maxlength="80" value="Packtext"></label>
-        <div class="downloads"><button type="button" id="png">Скачать PNG</button><button type="button" id="combined" hidden>Общий ZIP</button><button type="button" id="zip" class="primary">Скачать ресурспак</button></div>
+        <h2 class="step"><span>3</span> Забери ресурспак</h2>
+        <button type="button" id="zip" class="primary">Скачать ZIP для Minecraft</button>
       </div>
       <p id="status" role="status"></p>
+      <details id="exportExtras" class="settings">
+        <summary>Название файла и другие форматы</summary>
+        <div class="downloads">
+          <label>Название пака <input id="packName" maxlength="80" value="Packtext"></label>
+          <button type="button" id="png">Только картинка (PNG)</button>
+          <button type="button" id="combined" hidden>Инвентарь + меню</button>
+        </div>
+      </details>
+      <details class="install" id="installHelp">
+        <summary>Как включить пак в Minecraft</summary>
+        <ol>
+          <li>В игре открой <strong>Настройки → Наборы ресурсов → Папка с наборами</strong>.</li>
+          <li>Перенеси скачанный ZIP в эту папку. Распаковывать его не нужно.</li>
+          <li>Вернись в игру, включи пак и поставь его выше других паков, меняющих тот же экран.</li>
+        </ol>
+      </details>
     </div>
   </div>
 </main>

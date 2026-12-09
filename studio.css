@@ -41,8 +41,8 @@ main { max-width: 1280px; margin: auto; padding: 39px 26px 30px; }
 .heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 27px; }
 .heading h1 { font-size: clamp(2.55rem,6vw,4.75rem); letter-spacing: -.065em; line-height: 1; margin: 0 0 12px; }
 .heading p { color: var(--muted); margin: 0; }
-.format { flex: none; color: var(--bright); font: 600 .91rem Consolas, monospace; padding: 12px 13px; border-left: 1px solid #49719e; }
-.format span { display: block; margin-top: 4px; color: var(--muted); font: .84rem "Segoe UI", sans-serif; }
+.format { flex: none; color: var(--bright); font-size: .9rem; padding: 8px 12px; border: 1px solid #416287; border-radius: 8px; }
+.format:hover { background: var(--raised); }
 .editor { display: grid; grid-template-columns: minmax(240px, 312px) minmax(0, 1fr); gap: 17px; align-items: start; }
 .editor>aside,.workspace { background: linear-gradient(145deg,#12213a,var(--panel) 65%); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 14px 40px #02071345; min-width: 0; }
 .editor>aside { padding: 17px; }
@@ -50,6 +50,13 @@ main { max-width: 1280px; margin: auto; padding: 39px 26px 30px; }
 .section-head,.preview-head,.actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .section-head span,#size { color: var(--muted); font-size: .82rem; }
 h2 { font-size: 1rem; margin: 0; }
+.step { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.step > span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; color: #09203c; background: var(--bright); font-size: .85rem; }
+.step > b { font-weight: inherit; }
+.settings { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+.settings summary { color: var(--muted); font-size: .88rem; cursor: pointer; }
+.settings summary span { color: var(--bright); float: right; }
+.settings .downloads { margin-top: 10px; }
 .templates { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; margin-top: 11px; }
 .templates button { padding: 4px; aspect-ratio: 1; background: #354864; border-radius: 6px; }
 .templates button[aria-pressed=true] { border-color: var(--bright); box-shadow: inset 0 0 0 1px var(--bright); background: #526e8d; }
@@ -60,6 +67,8 @@ h2 { font-size: 1rem; margin: 0; }
 .drop small { color: var(--muted); overflow-wrap: anywhere; }
 .animation-help { display: block; margin-top: 10px; color: var(--muted); font-size: .81rem; }
 .animation-help a { color: var(--bright); text-decoration: underline; }
+.check { display: flex; align-items: baseline; gap: 7px; margin-top: 9px; font-size: .88rem; }
+.check input { flex: none; accent-color: var(--accent); }
 #menuLayout label { display: block; margin-bottom: 7px; font-weight: 600; }
 #menuFit { width: 100%; padding: 8px; color: var(--text); background: var(--base); border: 1px solid var(--line); border-radius: 7px; font: inherit; }
 .upload-icon,.empty>span { color: var(--bright); font-size: 24px; line-height: 1; margin-bottom: 3px; }
@@ -87,12 +96,16 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .comparison:not(.show-split) #enhanced { clip-path: none; }
 .comparison:not(.show-split) :is(#original,#split,.split-line,.before) { display: none; }
 .actions { margin-top: 15px; }
-.actions label { display: grid; gap: 5px; color: var(--muted); font-size: .88rem; }
+.downloads label { display: grid; gap: 5px; color: var(--muted); font-size: .88rem; }
 #packName { color: var(--text); background: var(--base); border: 1px solid var(--line); border-radius: 7px; padding: 8px; max-width: 100%; }
-.downloads { display: flex; flex-wrap: wrap; gap: 7px; align-self: end; }
+.downloads { display: flex; flex-wrap: wrap; gap: 7px; align-items: end; }
 .primary { background: #98ccff; color: #0b1c34; font-weight: 750; border-color: #98ccff; }
 .primary:hover { color: #0b1c34; background: #bee4ff; }
 #status { min-height: 20px; margin: 9px 0 0; color: var(--muted); font-size: .85rem; }
+.install { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; color: var(--muted); font-size: .88rem; }
+.install summary { color: var(--bright); cursor: pointer; }
+.install ol { margin: 8px 0 2px; padding-left: 22px; }
+.install li+li { margin-top: 4px; }
 .reveal { animation: reveal .34s cubic-bezier(.23,.74,.27,1) both; }
 @keyframes reveal { from { opacity: .35; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 [hidden] { display: none !important; }

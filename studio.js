@@ -210,6 +210,8 @@ function buildTemplateList() {
 function syncButtons() {
   const ready=mode==='inventory' ? Boolean(overlay) : Boolean(projects.menu.frames.length);
   $('png').disabled=$('zip').disabled=busy || !ready;
+  $('zip').textContent=mode==='inventory' && !projects.inventory.frames.length
+    ? 'Скачать шаблон (ZIP)' : 'Скачать ZIP для Minecraft';
   $('combined').hidden=!(overlay && projects.menu.frames.length);
   $('combined').disabled=busy;
 }
@@ -222,19 +224,19 @@ function showMode(next) {
   $('inventoryTab').setAttribute('aria-pressed',String(inventory));
   $('menuTab').setAttribute('aria-pressed',String(!inventory));
   $('templatesSection').hidden=inventory===false;
+  $('inventoryExtras').hidden=!inventory;
   $('animationHelp').hidden=inventory;
   $('menuLayout').hidden=inventory;
   stage.classList.toggle('inventory',inventory);
   $('comparison').hidden=true;
   $('compareToggle').hidden=true;
   $('menuEmpty').hidden=true;
-  $('title').textContent=inventory?'Инвентарь':'Main Menu';
-  $('intro').textContent=inventory?'Выбери шаблон слотов и загрузи фото или GIF. Редактор сразу соберёт текстуру.':'Загрузи фото или GIF. Редактор заполнит весь экран, сохраняя пропорции.';
-  $('format').innerHTML=inventory?'176 × 166 <span>область GUI</span>':'16:9 · 200% <span>формат фото</span>';
-  $('previewTitle').textContent=inventory?'Готовая текстура':'До и после';
-  $('uploadTitle').textContent='Загрузить фото или GIF';
-  $('filename').textContent=project.file || 'или перетащи файл сюда';
-  $('png').textContent=inventory?'Скачать PNG':project.frames.length>1?'Скачать кадр PNG':'Скачать фото 200%';
+  $('title').textContent=inventory?'Фон инвентаря':'Фон главного меню';
+  $('intro').textContent=inventory?'Выбери расположение слотов и добавь свою картинку. Сайт сам соберёт ресурспак.':'Добавь фото или GIF, посмотри результат и скачай готовый ресурспак.';
+  $('previewTitle').textContent='Предпросмотр';
+  $('uploadTitle').textContent=project.file?'Заменить файл':'Выбрать файл';
+  $('filename').textContent=project.file || 'PNG, JPG, WebP или GIF';
+  $('png').textContent=inventory?'Только картинка (PNG)':project.frames.length>1?'Только кадр (PNG)':'Только фото 200% (PNG)';
   $('packName').value=project.name;
   if(!inventory) setMenuPreviewKind(project.frames.length>1);
   $('file').value='';
@@ -246,7 +248,7 @@ function showMode(next) {
 }
 
 function setMenuPreviewKind(animated) {
-  $('png').textContent=animated?'Скачать кадр PNG':'Скачать фото 200%';
+  $('png').textContent=animated?'Только кадр (PNG)':'Только фото 200% (PNG)';
   $('afterLabel').textContent=animated?'Анимация':'После · 200%';
   $('comparison').classList.toggle('animated',animated);
   $('compareToggle').hidden=animated || !projects.menu.frames.length;
@@ -320,6 +322,7 @@ function setSource(target,decoded,filename) {
   if(target==='menu') project.backdrop=menuBackdrop(project.frames[0]);
   if(mode!==target) return;
   $('filename').textContent=filename;
+  $('uploadTitle').textContent='Заменить файл';
   const animated=target==='menu' && decoded.frames.length>1;
   if(target==='menu') setMenuPreviewKind(animated);
   status.textContent=target==='menu'?(animated?'Анимация готова к экспорту в ZIP для Animatica.':'Фото готово к экспорту.'):'Текстура собрана из фона и выбранного шаблона.';
@@ -332,6 +335,22 @@ function pngBytes(image) {
     if(blob) resolve(new Uint8Array(await blob.arrayBuffer()));
     else reject(Error('Не удалось создать PNG.'));
   },'image/png'));
+}
+
+async function addHiddenInventorySprites(entries,hideRecipeBook,hideArmorSlots) {
+  const root='assets/minecraft/textures/gui/sprites';
+  if(hideRecipeBook){
+    const transparent=await pngBytes(canvas(20,18));
+    for(const state of ['button','button_highlighted']){
+      entries[`${root}/recipe_book/${state}.png`]=transparent;
+    }
+  }
+  if(hideArmorSlots){
+    const transparent=await pngBytes(canvas(16,16));
+    for(const slot of ['helmet','chestplate','leggings','boots']){
+      entries[`${root}/container/slot/${slot}.png`]=transparent;
+    }
+  }
 }
 
 function download(data,name,type) {
@@ -478,6 +497,7 @@ ${animated}
 async function exportProject(asPack,combined=false){
   if(busy) return;
   const target=mode, project=projects[target], template=overlay;
+  const hideRecipeBook=$('hideRecipeBook').checked, hideArmorSlots=$('hideArmorSlots').checked;
   const name=$('packName').value.trim() || 'Packtext';
   const filename=name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-').replace(/[. ]+$/,'') || 'Packtext';
   busy=true;syncButtons();
@@ -500,20 +520,23 @@ async function exportProject(asPack,combined=false){
         if(inventory.frames.length>1) animation=animationSheet(inventory,template);
         const texture=animation?.sheet || inventoryFrame(inventory.frames[0],template,1024);
         entries[containerPath]=await pngBytes(texture);
+        await addHiddenInventorySprites(entries,hideRecipeBook,hideArmorSlots);
       }
       if(target==='menu' || combined){
         menu=await addMenuTextures(entries,target==='menu' ? result : menuImages(projects.menu).enhanced,projects.menu);
       }
       addTextureShader(entries,animation,menu);
       download(makeZip(entries),filename+'.zip','application/zip');
+      $('installHelp').open=true;
     }
-    status.textContent='Файл готов.';
+    status.textContent=asPack?'ZIP готов. Ниже подсказка по установке.':'PNG готов.';
   }catch(error){status.textContent=error.message;}
   finally{busy=false;syncButtons();}
 }
 
 $('inventoryTab').onclick=()=>showMode('inventory');
 $('menuTab').onclick=()=>showMode('menu');
+$('installJump').onclick=()=>$('installHelp').open=true;
 $('menuFit').onchange=event=>{
   projects.menu.layout=event.target.value;
   projects.menu.images=null;

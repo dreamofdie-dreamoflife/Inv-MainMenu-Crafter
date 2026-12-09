@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080f20">
+<title>Packtext Studio</title>
+<link rel="stylesheet" href="studio.css">
+<script defer src="studio.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Packtext<span class="brand-sub">Studio</span></a>
+<nav aria-label="Редакторы"><button id="inventoryTab" type="button" aria-pressed="true">Инвентарь</button><button id="menuTab" type="button" aria-pressed="false">Main Menu</button><a href="metadata.html">pack.mcmeta</a></nav>
+<span class="version">Minecraft Java <b>1.21.4</b></span>
+</div></header>
+<main>
+  <div class="heading" id="heading">
+    <div><h1 id="title">Инвентарь</h1><p id="intro">Выбери шаблон слотов и загрузи фото или GIF. Редактор сразу соберёт текстуру.</p></div>
+    <div class="format" id="format">176 × 166 <span>область GUI</span></div>
+  </div>
+  <div class="editor">
+    <aside aria-label="Настройки проекта">
+      <section id="templatesSection">
+        <div class="section-head"><h2>Шаблон слотов</h2><span id="templateName">Стандартный</span></div>
+        <div id="templates" class="templates"></div>
+      </section>
+      <section>
+        <div class="section-head"><h2>Исходник</h2></div>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <strong id="uploadTitle">Загрузить фото или GIF</strong>
+          <small id="filename">или перетащи файл сюда</small>
+        </label>
+      </section>
+      <section id="framing" hidden>
+        <div class="section-head"><h2>Кадр 16:9</h2></div>
+        <label for="offsetX">По горизонтали</label><input type="range" id="offsetX" min="0" max="100" value="50">
+        <label for="offsetY">По вертикали</label><input type="range" id="offsetY" min="0" max="100" value="50">
+      </section>
+    </aside>
+    <div class="workspace">
+      <div class="preview-head"><h2 id="previewTitle">Готовая текстура</h2><span id="size"></span></div>
+      <div class="stage inventory" id="stage">
+        <div class="comparison" id="comparison" hidden>
+          <canvas id="original" aria-label="Фото до увеличения"></canvas>
+          <canvas id="enhanced" aria-label="Фото после увеличения"></canvas>
+          <div class="split-line" aria-hidden="true"><span>‹ ›</span></div>
+          <span class="compare-label before">До <b id="originalSize"></b></span>
+          <span class="compare-label after">После · 200% <b id="enhancedSize"></b></span>
+          <input id="split" type="range" min="0" max="100" value="50" aria-label="Сравнение до и после">
+        </div>
+        <canvas id="preview" aria-label="Предпросмотр текстуры"></canvas>
+        <div id="menuEmpty" class="empty" hidden><span aria-hidden="true">▧</span><strong>Загрузи фото</strong><small>Результат 200% появится здесь</small></div>
+      </div>
+      <div class="actions">
+        <label>Название пака<input id="packName" maxlength="80" value="Packtext"></label>
+        <div class="downloads"><button type="button" id="png">Скачать PNG</button><button type="button" id="combined" hidden>Общий ZIP</button><button type="button" id="zip" class="primary">Скачать ресурспак</button></div>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

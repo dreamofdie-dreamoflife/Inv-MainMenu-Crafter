@@ -59,6 +59,9 @@ h2 { font-size: 1rem; margin: 0; }
 .drop input { position: absolute; opacity: 0; inset: 0; width: 100%; cursor: pointer; }
 .drop small { color: var(--muted); overflow-wrap: anywhere; }
 .animation-help { display: block; margin-top: 10px; color: var(--muted); font-size: .81rem; }
+.animation-help a { color: var(--bright); text-decoration: underline; }
+#menuLayout label { display: block; margin-bottom: 7px; font-weight: 600; }
+#menuFit { width: 100%; padding: 8px; color: var(--text); background: var(--base); border: 1px solid var(--line); border-radius: 7px; font: inherit; }
 .upload-icon,.empty>span { color: var(--bright); font-size: 24px; line-height: 1; margin-bottom: 3px; }
 #framing label { display: block; margin: 10px 0 3px; color: var(--muted); font-size: .9rem; }
 input[type=range] { width: 100%; accent-color: var(--accent); }

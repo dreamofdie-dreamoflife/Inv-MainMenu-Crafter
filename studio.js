@@ -7,7 +7,7 @@ const enc = new TextEncoder();
 const containerPath = 'assets/minecraft/textures/gui/container/inventory.png';
 const panoramaPath = 'assets/minecraft/textures/gui/title/background';
 const templates = ['default','1','2','3','4','5','6','7','8','extra-default','extra-1','extra-2','extra-3','extra-4','extra-11','extra-22','extra-33','extra-44'];
-const projects = { inventory: {name:'Packtext',frames:[]}, menu: {name:'Packtext Main Menu',frames:[]} };
+const projects = { inventory: {name:'Packtext',frames:[]}, menu: {name:'Packtext Main Menu',frames:[],layout:'cover'} };
 const canvas = (width,height) => Object.assign(document.createElement('canvas'), {width,height});
 const context = image => image.getContext('2d');
 const imageWidth = image => image.displayWidth || image.width;
@@ -95,9 +95,19 @@ function menuImages(project) {
   if(project.images) return project.images;
   const [width,height]=photoDimensions(frame);
   return project.images={
-    original:fitPhoto(frame,width,height,false,null),
-    enhanced:fitPhoto(frame,width*2,height*2,true,project.backdrop)
+    original:composeMenu(frame,width,height,false,project,true),
+    enhanced:composeMenu(frame,width*2,height*2,true,project)
   };
+}
+
+function composeMenu(frame,width,height,sharp,project,compare=false) {
+  if(project.layout==='contain') {
+    return fitPhoto(frame,width,height,sharp,compare?null:project.backdrop);
+  }
+  const image=canvas(width,height);
+  cover(context(image),frame,width,height);
+  if(sharp) sharpen(image);
+  return image;
 }
 
 function animationLayout(count) {
@@ -107,7 +117,7 @@ function animationLayout(count) {
 
 function menuAnimationFrame(project,index) {
   const {width,height}=animationLayout(project.frames.length);
-  return fitPhoto(project.frames[index],width,height,true,project.backdrop);
+  return composeMenu(project.frames[index],width,height,true,project);
 }
 
 function activeFrame(project,time) {
@@ -213,12 +223,13 @@ function showMode(next) {
   $('menuTab').setAttribute('aria-pressed',String(!inventory));
   $('templatesSection').hidden=inventory===false;
   $('animationHelp').hidden=inventory;
+  $('menuLayout').hidden=inventory;
   stage.classList.toggle('inventory',inventory);
   $('comparison').hidden=true;
   $('compareToggle').hidden=true;
   $('menuEmpty').hidden=true;
   $('title').textContent=inventory?'Инвентарь':'Main Menu';
-  $('intro').textContent=inventory?'Выбери шаблон слотов и загрузи фото или GIF. Редактор сразу соберёт текстуру.':'Загрузи фото или GIF. Изображение целиком поместится в кадр 16:9.';
+  $('intro').textContent=inventory?'Выбери шаблон слотов и загрузи фото или GIF. Редактор сразу соберёт текстуру.':'Загрузи фото или GIF. Редактор заполнит весь экран, сохраняя пропорции.';
   $('format').innerHTML=inventory?'176 × 166 <span>область GUI</span>':'16:9 · 200% <span>формат фото</span>';
   $('previewTitle').textContent=inventory?'Готовая текстура':'До и после';
   $('uploadTitle').textContent='Загрузить фото или GIF';
@@ -407,7 +418,7 @@ async function addMenuTextures(entries,photo,project) {
     }
   }
   entries[panoramaPath+'/panorama_overlay.png']=await pngBytes(canvas(16,128));
-  return menu;
+  return {...menu,coverScreen:project.layout==='cover'};
 }
 
 function addTextureShader(entries,animation,menu) {
@@ -417,7 +428,7 @@ function addTextureShader(entries,animation,menu) {
         distance(marker, vec3(37.0, 153.0, 224.0)) < 0.5) {
         vec2 coords = vec2(gl_FragCoord.x, ScreenSize.y - gl_FragCoord.y) / ScreenSize;
         float aspect = ScreenSize.x / ScreenSize.y;
-        vec2 fit = vec2(min(1.0, (16.0 / 9.0) / aspect), min(1.0, aspect / (16.0 / 9.0)));
+        vec2 fit = vec2(${menu.coverScreen?'max':'min'}(1.0, (16.0 / 9.0) / aspect), ${menu.coverScreen?'max':'min'}(1.0, aspect / (16.0 / 9.0)));
         vec2 fitted = (coords - 0.5) / fit + 0.5;
         vec2 safeUV = clamp(fitted, 0.0, 1.0);
         float padding = any(notEqual(fitted, safeUV)) ? 0.5 : 1.0;
@@ -503,6 +514,11 @@ async function exportProject(asPack,combined=false){
 
 $('inventoryTab').onclick=()=>showMode('inventory');
 $('menuTab').onclick=()=>showMode('menu');
+$('menuFit').onchange=event=>{
+  projects.menu.layout=event.target.value;
+  projects.menu.images=null;
+  redraw();
+};
 $('file').onchange=event=>upload(event.target.files[0]);
 $('drop').ondragover=event=>{event.preventDefault();$('drop').classList.add('drag');};
 $('drop').ondragleave=()=>$('drop').classList.remove('drag');

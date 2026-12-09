@@ -34,25 +34,20 @@
           <small id="filename">или перетащи файл сюда</small>
         </label>
       </section>
-      <section id="framing" hidden>
-        <div class="section-head"><h2>Кадр 16:9</h2></div>
-        <label for="offsetX">По горизонтали</label><input type="range" id="offsetX" min="0" max="100" value="50">
-        <label for="offsetY">По вертикали</label><input type="range" id="offsetY" min="0" max="100" value="50">
-      </section>
     </aside>
     <div class="workspace">
-      <div class="preview-head"><h2 id="previewTitle">Готовая текстура</h2><span id="size"></span></div>
+      <div class="preview-head"><h2 id="previewTitle">Готовая текстура</h2><div class="preview-tools"><span id="size"></span><button type="button" id="compareToggle" aria-pressed="false" hidden>Сравнить</button></div></div>
       <div class="stage inventory" id="stage">
         <div class="comparison" id="comparison" hidden>
           <canvas id="original" aria-label="Фото до увеличения"></canvas>
           <canvas id="enhanced" aria-label="Фото после увеличения"></canvas>
           <div class="split-line" aria-hidden="true"><span>‹ ›</span></div>
           <span class="compare-label before">До <b id="originalSize"></b></span>
-          <span class="compare-label after">После · 200% <b id="enhancedSize"></b></span>
+          <span class="compare-label after"><span id="afterLabel">После · 200%</span> <b id="enhancedSize"></b></span>
           <input id="split" type="range" min="0" max="100" value="50" aria-label="Сравнение до и после">
         </div>
         <canvas id="preview" aria-label="Предпросмотр текстуры"></canvas>
-        <div id="menuEmpty" class="empty" hidden><span aria-hidden="true">▧</span><strong>Загрузи фото</strong><small>Результат 200% появится здесь</small></div>
+        <div id="menuEmpty" class="empty" hidden><span aria-hidden="true">▧</span><strong>Загрузи фото или GIF</strong><small>Готовый фон появится здесь</small></div>
       </div>
       <div class="actions">
         <label>Название пака<input id="packName" maxlength="80" value="Packtext"></label>

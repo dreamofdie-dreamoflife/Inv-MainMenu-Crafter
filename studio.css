@@ -63,6 +63,8 @@ h2 { font-size: 1rem; margin: 0; }
 input[type=range] { width: 100%; accent-color: var(--accent); }
 .workspace { padding: 15px; }
 .preview-head { margin-bottom: 12px; }
+.preview-tools { display: flex; align-items: center; gap: 10px; }
+.preview-tools button { font-size: .85rem; padding: 5px 9px; }
 .stage { position: relative; display: grid; place-items: center; min-height: 260px; aspect-ratio: 16/9; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: #0a1325; }
 .stage.inventory { background: #0a1325 repeating-conic-gradient(#101d33 0% 25%,#0d172b 0% 50%) 50%/24px 24px; }
 .stage.inventory #preview { position: absolute; height: 92%; max-width: 95%; object-fit: contain; filter: drop-shadow(0 10px 18px #0008); }
@@ -78,6 +80,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .compare-label b { font-weight: 400; color: #bdd5f2; margin-left: 4px; }
 .before { left: 10px; } .after { right: 10px; }
 #split { position: absolute; inset: 0; margin: 0; height: 100%; opacity: 0; cursor: ew-resize; }
+.comparison:not(.show-split) #enhanced { clip-path: none; }
+.comparison:not(.show-split) :is(#original,#split,.split-line,.before) { display: none; }
 .actions { margin-top: 15px; }
 .actions label { display: grid; gap: 5px; color: var(--muted); font-size: .88rem; }
 #packName { color: var(--text); background: var(--base); border: 1px solid var(--line); border-radius: 7px; padding: 8px; max-width: 100%; }

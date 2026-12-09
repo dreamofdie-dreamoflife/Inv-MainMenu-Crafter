@@ -7,7 +7,7 @@ const enc = new TextEncoder();
 const containerPath = 'assets/minecraft/textures/gui/container/inventory.png';
 const panoramaPath = 'assets/minecraft/textures/gui/title/background';
 const templates = ['default','1','2','3','4','5','6','7','8','extra-default','extra-1','extra-2','extra-3','extra-4','extra-11','extra-22','extra-33','extra-44'];
-const projects = { inventory: {name:'Packtext',frames:[]}, menu: {name:'Packtext Main Menu',frames:[],x:50,y:50} };
+const projects = { inventory: {name:'Packtext',frames:[]}, menu: {name:'Packtext Main Menu',frames:[]} };
 const canvas = (width,height) => Object.assign(document.createElement('canvas'), {width,height});
 const context = image => image.getContext('2d');
 const imageWidth = image => image.displayWidth || image.width;
@@ -35,8 +35,42 @@ function inventoryFrame(frame, template, size) {
 }
 
 function photoDimensions(frame) {
-  const units=Math.max(1,Math.min(128,Math.floor(Math.min(imageWidth(frame)/16,imageHeight(frame)/9))));
+  const units=Math.max(1,Math.min(128,Math.ceil(Math.max(imageWidth(frame)/16,imageHeight(frame)/9))));
   return [units*16,units*9];
+}
+
+function menuBackdrop(frame) {
+  const image=canvas(352,198),ctx=context(image);
+  ctx.fillStyle='#101b2e';
+  ctx.fillRect(0,0,image.width,image.height);
+  ctx.filter='blur(12px)';
+  ctx.translate(-18,-10);
+  cover(ctx,frame,388,218);
+  return image;
+}
+
+function fitPhoto(frame,width,height,sharp,backdrop) {
+  const result=canvas(width,height),ctx=context(result);
+  const sourceWidth=imageWidth(frame),sourceHeight=imageHeight(frame);
+  const scale=Math.min(width/sourceWidth,height/sourceHeight);
+  const fittedWidth=Math.round(sourceWidth*scale),fittedHeight=Math.round(sourceHeight*scale);
+  if(backdrop) {
+    ctx.fillStyle='#111d32';
+    ctx.fillRect(0,0,width,height);
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(backdrop,0,0,width,height);
+    const shade=ctx.createRadialGradient(width*.5,height*.5,height*.12,width*.5,height*.5,width*.58);
+    shade.addColorStop(0,'rgba(8,15,30,.20)');
+    shade.addColorStop(1,'rgba(8,15,30,.66)');
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,width,height);
+  }
+  const foreground=canvas(fittedWidth,fittedHeight),foregroundCtx=context(foreground);
+  foregroundCtx.imageSmoothingQuality='high';
+  foregroundCtx.drawImage(frame,0,0,fittedWidth,fittedHeight);
+  if(sharp) sharpen(foreground);
+  ctx.drawImage(foreground,Math.floor((width-fittedWidth)/2),Math.floor((height-fittedHeight)/2));
+  return result;
 }
 
 function sharpen(image) {
@@ -58,16 +92,26 @@ function sharpen(image) {
 
 function menuImages(project) {
   const frame=project.frames[0];
-  const key=project.x+':'+project.y;
-  if(project.images?.key===key) return project.images;
+  if(project.images) return project.images;
   const [width,height]=photoDimensions(frame);
-  const original=canvas(width,height), enhanced=canvas(width*2,height*2);
-  cover(context(original),frame,width,height,project.x/100,project.y/100);
-  const ctx=context(enhanced);
-  ctx.imageSmoothingQuality='high';
-  ctx.drawImage(original,0,0,enhanced.width,enhanced.height);
-  sharpen(enhanced);
-  return project.images={key,original,enhanced};
+  return project.images={
+    original:fitPhoto(frame,width,height,false,null),
+    enhanced:fitPhoto(frame,width*2,height*2,true,project.backdrop)
+  };
+}
+
+function animationLayout(count) {
+  const units=Math.min(64,Math.floor(16384/(9*count)));
+  return {width:16*units,height:9*units};
+}
+
+function menuAnimationFrame(project,index) {
+  const {width,height}=animationLayout(project.frames.length);
+  return fitPhoto(project.frames[index],width,height,true,project.backdrop);
+}
+
+function activeFrame(project,time) {
+  return Math.max(0,Math.floor((time-project.start)/project.interval))%project.frames.length;
 }
 
 function paintCanvas(target, source) {
@@ -87,7 +131,7 @@ function redraw(time=performance.now()) {
   const frames=project.frames;
   if(mode==='inventory') {
     if (!overlay) return;
-    const active=frames.length ? frames[Math.max(0,Math.floor((time-project.start)/project.interval))%frames.length] : null;
+    const active=frames.length ? frames[activeFrame(project,time)] : null;
     const result=inventoryFrame(active,overlay,512);
     if(preview.width!==352 || preview.height!==332) {preview.width=352;preview.height=332;}
     context(preview).drawImage(result,0,0,352,332,0,0,352,332);
@@ -97,6 +141,12 @@ function redraw(time=performance.now()) {
   $('comparison').hidden=!frames.length;
   $('menuEmpty').hidden=Boolean(frames.length);
   if(frames.length) {
+    if(frames.length>1) {
+      paintCanvas($('enhanced'),menuAnimationFrame(project,activeFrame(project,time)));
+      $('enhancedSize').textContent='';
+      $('size').textContent=`GIF · ${frames.length} кадров · 16:9`;
+      return;
+    }
     const {original,enhanced}=menuImages(project);
     paintCanvas($('original'),original);
     paintCanvas($('enhanced'),enhanced);
@@ -154,18 +204,19 @@ function showMode(next) {
   $('inventoryTab').setAttribute('aria-pressed',String(inventory));
   $('menuTab').setAttribute('aria-pressed',String(!inventory));
   $('templatesSection').hidden=inventory===false;
-  $('framing').hidden=inventory;
   stage.classList.toggle('inventory',inventory);
   $('comparison').hidden=true;
+  $('compareToggle').hidden=true;
   $('menuEmpty').hidden=true;
   $('title').textContent=inventory?'Инвентарь':'Main Menu';
-  $('intro').textContent=inventory?'Выбери шаблон слотов и загрузи фото или GIF. Редактор сразу соберёт текстуру.':'Загрузи фото, сравни результат при 200% и скачай панораму для Minecraft.';
+  $('intro').textContent=inventory?'Выбери шаблон слотов и загрузи фото или GIF. Редактор сразу соберёт текстуру.':'Загрузи фото или GIF. Изображение целиком поместится в кадр 16:9.';
   $('format').innerHTML=inventory?'176 × 166 <span>область GUI</span>':'16:9 · 200% <span>формат фото</span>';
   $('previewTitle').textContent=inventory?'Готовая текстура':'До и после';
-  $('uploadTitle').textContent=inventory?'Загрузить фото или GIF':'Загрузить фотографию';
+  $('uploadTitle').textContent='Загрузить фото или GIF';
   $('filename').textContent=project.file || 'или перетащи файл сюда';
-  $('png').textContent=inventory?'Скачать PNG':'Скачать фото 200%';
+  $('png').textContent=inventory?'Скачать PNG':project.frames.length>1?'Скачать кадр PNG':'Скачать фото 200%';
   $('packName').value=project.name;
+  if(!inventory) setMenuPreviewKind(project.frames.length>1);
   $('file').value='';
   status.textContent='';
   syncButtons();
@@ -174,9 +225,23 @@ function showMode(next) {
   reveal(stage);
 }
 
-async function decodeFrames(file, allowAnimation) {
+function setMenuPreviewKind(animated) {
+  $('png').textContent=animated?'Скачать кадр PNG':'Скачать фото 200%';
+  $('afterLabel').textContent=animated?'Анимация':'После · 200%';
+  $('comparison').classList.toggle('animated',animated);
+  $('compareToggle').hidden=animated || !projects.menu.frames.length;
+  showComparison(false);
+}
+
+function showComparison(enabled) {
+  $('comparison').classList.toggle('show-split',enabled);
+  $('compareToggle').setAttribute('aria-pressed',String(enabled));
+  $('previewTitle').textContent=enabled?'До и после':'Готовый фон';
+}
+
+async function decodeFrames(file, target) {
   const isGif=file.type==='image/gif' || /\.gif$/i.test(file.name);
-  if(!isGif || !allowAnimation) return {frames:[await createImageBitmap(file)],interval:100};
+  if(!isGif) return {frames:[await createImageBitmap(file)],interval:100};
   if(!('ImageDecoder' in window)) throw Error('Для GIF открой редактор в актуальном Chrome или Edge.');
   const decoder=new ImageDecoder({type:'image/gif',data:await file.arrayBuffer()});
   const decoded=[];
@@ -188,8 +253,12 @@ async function decodeFrames(file, allowAnimation) {
     for(let i=0;i<count;i++){
       const {image}=await decoder.decode({frameIndex:i});
       try{
-        const scaled=canvas(352,332);
-        cover(context(scaled),image,352,332);
+        const scale=Math.min(1,1024/image.displayWidth,1024/image.displayHeight,
+          Math.sqrt(16000000/(count*image.displayWidth*image.displayHeight)));
+        const scaled=target==='inventory'?canvas(352,332):
+          canvas(Math.max(1,Math.round(image.displayWidth*scale)),Math.max(1,Math.round(image.displayHeight*scale)));
+        if(target==='inventory') cover(context(scaled),image,352,332);
+        else context(scaled).drawImage(image,0,0,scaled.width,scaled.height);
         decoded.push({image:scaled,start:duration});
         duration+=Math.max(20,(image.duration || 100000)/1000);
       }finally{image.close();}
@@ -212,12 +281,15 @@ async function upload(file) {
   try{
     if(file.size>32*1024*1024) throw Error('Выбери файл до 32 МБ.');
     const project=projects[target];
-    const decoded=await decodeFrames(file,target==='inventory');
+    const decoded=await decodeFrames(file,target);
     project.frames.forEach(frame=>frame.close?.());
     Object.assign(project,decoded,{file:file.name,start:performance.now(),images:null});
+    if(target==='menu') project.backdrop=menuBackdrop(project.frames[0]);
     if(mode===target){
       $('filename').textContent=file.name;
-      status.textContent=target==='menu'?'Фото готово. Потяни разделитель, чтобы сравнить.':'Текстура собрана из фона и выбранного шаблона.';
+      const animated=target==='menu' && decoded.frames.length>1;
+      if(target==='menu') setMenuPreviewKind(animated);
+      status.textContent=target==='menu'?(animated?'Анимация готова к экспорту в ресурспак.':'Фото готово к экспорту.'):'Текстура собрана из фона и выбранного шаблона.';
       redraw();
       reveal(target==='menu'?$('comparison'):preview);
     }
@@ -270,30 +342,92 @@ function makeZip(entries) {
   return new Blob([...parts,...directory,tail],{type:'application/zip'});
 }
 
-function animationFiles(entries, project, template) {
+function animationSheet(project, template) {
   const count=project.frames.length, size=512;
   const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
   const sheet=canvas(cols*size,rows*size),ctx=context(sheet);
   project.frames.forEach((frame,i)=>ctx.drawImage(inventoryFrame(frame,template,size),(i%cols)*size,Math.floor(i/cols)*size));
   ctx.fillStyle='rgb(71,210,139)';ctx.fillRect(sheet.width-1,sheet.height-1,1,1);
+  return {sheet,count,cols,rows,interval:project.interval};
+}
+
+function menuTexture(photo) {
+  // Extra row identifies this texture without changing any pixel in the photo.
+  const texture=canvas(photo.width,photo.height+1),ctx=context(texture);
+  ctx.drawImage(photo,0,0);
+  ctx.fillStyle='rgb(37,153,224)';
+  ctx.fillRect(texture.width-1,texture.height-1,1,1);
+  return {texture,width:photo.width,height:photo.height};
+}
+
+async function addMenuTextures(entries,photo,project) {
+  const count=project.frames.length;
+  const first=count>1?menuAnimationFrame(project,0):photo;
+  const menu=menuTexture(first);
+  const image=await pngBytes(menu.texture);
+  const animPath='assets/minecraft/optifine/anim';
+  if(count>1){
+    const strip=canvas(menu.width,menu.height*count),ctx=context(strip);
+    ctx.drawImage(first,0,0);
+    for(let i=1;i<count;i++) ctx.drawImage(menuAnimationFrame(project,i),0,i*menu.height);
+    entries[animPath+'/packtext_menu.png']=await pngBytes(strip);
+  }
+  for(let i=0;i<6;i++){
+    const path=`${panoramaPath}/panorama_${i}.png`;
+    entries[path]=image;
+    entries[path+'.mcmeta']='{"texture":{"blur":true}}';
+    if(count>1){
+      const ticks=Math.max(1,Math.round(project.interval/50));
+      let properties=`from=./packtext_menu.png\nto=textures/gui/title/background/panorama_${i}.png\nx=0\ny=0\nw=${menu.width}\nh=${menu.height}\nduration=${ticks}\n`;
+      for(let frame=0;frame<count;frame++){
+        const duration=Math.max(1,Math.round((frame+1)*project.interval/50)-Math.round(frame*project.interval/50));
+        if(duration!==ticks) properties+=`duration.${frame}=${duration}\n`;
+      }
+      entries[`${animPath}/packtext_menu_${i}.properties`]=properties;
+    }
+  }
+  entries[panoramaPath+'/panorama_overlay.png']=await pngBytes(canvas(16,128));
+  return menu;
+}
+
+function addTextureShader(entries,animation,menu) {
+  if(!animation && !menu) return;
+  const scene=menu?`
+    if (all(equal(dimensions, ivec2(${menu.texture.width}, ${menu.texture.height}))) &&
+        distance(marker, vec3(37.0, 153.0, 224.0)) < 0.5) {
+        vec2 coords = vec2(gl_FragCoord.x, ScreenSize.y - gl_FragCoord.y) / ScreenSize;
+        float aspect = ScreenSize.x / ScreenSize.y;
+        vec2 fit = vec2(min(1.0, (16.0 / 9.0) / aspect), min(1.0, aspect / (16.0 / 9.0)));
+        vec2 fitted = (coords - 0.5) / fit + 0.5;
+        vec2 safeUV = clamp(fitted, 0.0, 1.0);
+        float padding = any(notEqual(fitted, safeUV)) ? 0.5 : 1.0;
+        // Sample pixel centers and keep filtering clear of the marker row.
+        vec2 cell = vec2(${menu.width}.0, ${menu.height}.0);
+        uv = (safeUV * (cell - 1.0) + 0.5) / vec2(dimensions);
+        fragColor = vec4(texture(Sampler0, uv).rgb * padding, vertexColor.a) * ColorModulator;
+        return;
+    }`:'';
+  const animated=animation?`
+    if (all(equal(dimensions, ivec2(${animation.sheet.width}, ${animation.sheet.height}))) &&
+        distance(marker, vec3(71.0, 210.0, 139.0)) < 0.5) {
+        int frame = int(mod(floor(GameTime * ${(1200000/animation.interval).toFixed(6)}), ${animation.count}.0));
+        uv = (uv + vec2(frame % ${animation.cols}, frame / ${animation.cols})) / vec2(${animation.cols}.0, ${animation.rows}.0);
+    }`:'';
   const base='assets/minecraft/shaders/core/position_tex_color';
   entries[base+'.fsh']=`#version 150
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
-uniform float GameTime;
+${animation?'uniform float GameTime;':''}
+${menu?'uniform vec2 ScreenSize;':''}
 in vec2 texCoord0;
 in vec4 vertexColor;
 out vec4 fragColor;
 void main() {
     vec2 uv = texCoord0;
     ivec2 dimensions = textureSize(Sampler0, 0);
-    if (all(equal(dimensions, ivec2(${sheet.width}, ${sheet.height})))) {
-        vec3 marker = texelFetch(Sampler0, dimensions - ivec2(1), 0).rgb;
-        if (distance(marker * 255.0, vec3(71.0, 210.0, 139.0)) < 0.5) {
-            int frame = int(mod(floor(GameTime * ${(1200000/project.interval).toFixed(6)}), ${count}.0));
-            uv = (uv + vec2(frame % ${cols}, frame / ${cols})) / vec2(${cols}.0, ${rows}.0);
-        }
-    }
+    vec3 marker = texelFetch(Sampler0, max(dimensions - ivec2(1), ivec2(0)), 0).rgb * 255.0;
+${scene}
+${animated}
     vec4 color = texture(Sampler0, uv) * vertexColor;
     if (color.a == 0.0) discard;
     fragColor = color * ColorModulator;
@@ -304,30 +438,9 @@ void main() {
     uniforms:[
       ...['ModelViewMat','ProjMat'].map(name=>({name,type:'matrix4x4',count:16,values:matrix})),
       {name:'ColorModulator',type:'float',count:4,values:[1,1,1,1]},
-      {name:'GameTime',type:'float',count:1,values:[0]}
+      ...(animation?[{name:'GameTime',type:'float',count:1,values:[0]}]:[]),
+      ...(menu?[{name:'ScreenSize',type:'float',count:2,values:[1,1]}]:[])
     ]
-  });
-  return sheet;
-}
-
-function cubeFaces(photo){
-  const size=Math.min(1024,Math.max(128,Math.floor(photo.width/2)));
-  const pixels=context(photo).getImageData(0,0,photo.width,photo.height).data;
-  const directions=[(u,v)=>[u,-v,1],(u,v)=>[1,-v,-u],(u,v)=>[-u,-v,-1],(u,v)=>[-1,-v,u],(u,v)=>[u,1,v],(u,v)=>[u,-1,-v]];
-  return directions.map(direction=>{
-    const face=canvas(size,size),ctx=context(face),data=ctx.createImageData(size,size);
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const d=direction(2*(x+.5)/size-1,2*(y+.5)/size-1);
-      const longitude=Math.atan2(d[0],d[2]),latitude=Math.atan2(d[1],Math.hypot(d[0],d[2]));
-      const repeat=(longitude/Math.PI+.5+2)%2;
-      const u=1-Math.abs(1-repeat),v=.5-latitude/Math.PI;
-      const sx=Math.min(photo.width-1,Math.floor(u*photo.width));
-      const sy=Math.min(photo.height-1,Math.floor(v*photo.height));
-      const src=(sy*photo.width+sx)*4,dst=(y*size+x)*4;
-      data.data[dst]=pixels[src];data.data[dst+1]=pixels[src+1];data.data[dst+2]=pixels[src+2];data.data[dst+3]=255;
-    }
-    ctx.putImageData(data,0,0);
-    return face;
   });
 }
 
@@ -342,20 +455,25 @@ async function exportProject(asPack,combined=false){
     await new Promise(resolve=>setTimeout(resolve,25));
     const frame=project.frames[0];
     const result=target==='inventory'?inventoryFrame(frame,template,1024):menuImages(project).enhanced;
-    if(!asPack){download(await pngBytes(result),filename+'.png','image/png');}
+    if(!asPack){
+      const current=target==='menu' && project.frames.length>1
+        ? menuAnimationFrame(project,activeFrame(project,performance.now()))
+        : result;
+      download(await pngBytes(current),filename+'.png','image/png');
+    }
     else{
       const entries={'pack.mcmeta':JSON.stringify({pack:{pack_format:46,description:name}},null,2)};
+      let animation,menu;
       if(target==='inventory' || combined){
         const inventory=projects.inventory;
-        const texture=inventory.frames.length>1 ? animationFiles(entries,inventory,template)
-          : inventoryFrame(inventory.frames[0],template,1024);
+        if(inventory.frames.length>1) animation=animationSheet(inventory,template);
+        const texture=animation?.sheet || inventoryFrame(inventory.frames[0],template,1024);
         entries[containerPath]=await pngBytes(texture);
       }
       if(target==='menu' || combined){
-        const menu=projects.menu;
-        const faces=cubeFaces(target==='menu' ? result : menuImages(menu).enhanced);
-        await Promise.all(faces.map(async(face,i)=>{entries[`${panoramaPath}/panorama_${i}.png`]=await pngBytes(face);}));
+        menu=await addMenuTextures(entries,target==='menu' ? result : menuImages(projects.menu).enhanced,projects.menu);
       }
+      addTextureShader(entries,animation,menu);
       download(makeZip(entries),filename+'.zip','application/zip');
     }
     status.textContent='Файл готов.';
@@ -369,27 +487,24 @@ $('file').onchange=event=>upload(event.target.files[0]);
 $('drop').ondragover=event=>{event.preventDefault();$('drop').classList.add('drag');};
 $('drop').ondragleave=()=>$('drop').classList.remove('drag');
 $('drop').ondrop=event=>{event.preventDefault();$('drop').classList.remove('drag');upload(event.dataTransfer.files[0]);};
-let framingFrame;
-function changeCrop(axis,value) {
-  projects.menu[axis]=Number(value);
-  cancelAnimationFrame(framingFrame);
-  framingFrame=requestAnimationFrame(()=>{if(mode==='menu') redraw();});
-}
-$('offsetX').oninput=event=>changeCrop('x',event.target.value);
-$('offsetY').oninput=event=>changeCrop('y',event.target.value);
 $('split').oninput=event=>$('comparison').style.setProperty('--split',event.target.value+'%');
+$('compareToggle').onclick=()=>showComparison(!$('comparison').classList.contains('show-split'));
 $('png').onclick=()=>exportProject(false);
 $('zip').onclick=()=>exportProject(true);
 $('combined').onclick=()=>exportProject(true,true);
 buildTemplateList();
 showMode('inventory');
 chooseTemplate(0);
-let previousFrame=-1;
+let previousFrame=-1,previousProject;
 function playback(time){
-  const project=projects.inventory;
-  if(mode==='inventory' && project.frames.length>1){
-    const frame=Math.floor((time-project.start)/project.interval);
-    if(frame!==previousFrame){previousFrame=frame;redraw(time);}
+  const project=projects[mode];
+  if(project.frames.length>1){
+    const frame=activeFrame(project,time);
+    if(frame!==previousFrame || project!==previousProject){
+      previousFrame=frame;
+      previousProject=project;
+      redraw(time);
+    }
   }
   requestAnimationFrame(playback);
 }

@@ -111,6 +111,14 @@ function menuAnimationFrame(project,index) {
 }
 
 function activeFrame(project,time) {
+  if(project.frameTicks){
+    const tick=Math.floor(Math.max(0,time-project.start)/50)%project.cycleTicks;
+    let end=0;
+    for(let i=0;i<project.frameTicks.length;i++){
+      end+=project.frameTicks[i];
+      if(tick<end) return i;
+    }
+  }
   return Math.max(0,Math.floor((time-project.start)/project.interval))%project.frames.length;
 }
 
@@ -204,6 +212,7 @@ function showMode(next) {
   $('inventoryTab').setAttribute('aria-pressed',String(inventory));
   $('menuTab').setAttribute('aria-pressed',String(!inventory));
   $('templatesSection').hidden=inventory===false;
+  $('animationHelp').hidden=inventory;
   stage.classList.toggle('inventory',inventory);
   $('comparison').hidden=true;
   $('compareToggle').hidden=true;
@@ -259,9 +268,16 @@ async function decodeFrames(file, target) {
           canvas(Math.max(1,Math.round(image.displayWidth*scale)),Math.max(1,Math.round(image.displayHeight*scale)));
         if(target==='inventory') cover(context(scaled),image,352,332);
         else context(scaled).drawImage(image,0,0,scaled.width,scaled.height);
-        decoded.push({image:scaled,start:duration});
-        duration+=Math.max(20,(image.duration || 100000)/1000);
+        const delay=Math.max(20,(image.duration || 100000)/1000);
+        decoded.push({image:scaled,start:duration,delay});
+        duration+=delay;
       }finally{image.close();}
+    }
+    if(target==='menu' && count<=64){
+      const frameTicks=decoded.map(({start,delay})=>
+        Math.max(1,Math.round((start+delay)/50)-Math.round(start/50)));
+      return {frames:decoded.map(frame=>frame.image),interval:50,frameTicks,
+        cycleTicks:frameTicks.reduce((sum,ticks)=>sum+ticks,0)};
     }
     const frameCount=Math.ceil(duration/Math.max(75,duration/64));
     const interval=Math.ceil(duration/frameCount);
@@ -280,21 +296,24 @@ async function upload(file) {
   busy=true;syncButtons();status.textContent='Открываю файл…';
   try{
     if(file.size>32*1024*1024) throw Error('Выбери файл до 32 МБ.');
-    const project=projects[target];
     const decoded=await decodeFrames(file,target);
-    project.frames.forEach(frame=>frame.close?.());
-    Object.assign(project,decoded,{file:file.name,start:performance.now(),images:null});
-    if(target==='menu') project.backdrop=menuBackdrop(project.frames[0]);
-    if(mode===target){
-      $('filename').textContent=file.name;
-      const animated=target==='menu' && decoded.frames.length>1;
-      if(target==='menu') setMenuPreviewKind(animated);
-      status.textContent=target==='menu'?(animated?'Анимация готова к экспорту в ресурспак.':'Фото готово к экспорту.'):'Текстура собрана из фона и выбранного шаблона.';
-      redraw();
-      reveal(target==='menu'?$('comparison'):preview);
-    }
+    setSource(target,decoded,file.name);
   }catch(error){status.textContent=error.message;}
   finally{busy=false;syncButtons();}
+}
+
+function setSource(target,decoded,filename) {
+  const project=projects[target];
+  project.frames.forEach(frame=>frame.close?.());
+  Object.assign(project,{frameTicks:null,cycleTicks:0},decoded,{file:filename,start:performance.now(),images:null});
+  if(target==='menu') project.backdrop=menuBackdrop(project.frames[0]);
+  if(mode!==target) return;
+  $('filename').textContent=filename;
+  const animated=target==='menu' && decoded.frames.length>1;
+  if(target==='menu') setMenuPreviewKind(animated);
+  status.textContent=target==='menu'?(animated?'Анимация готова к экспорту в ZIP для Animatica.':'Фото готово к экспорту.'):'Текстура собрана из фона и выбранного шаблона.';
+  redraw();
+  reveal(target==='menu'?$('comparison'):preview);
 }
 
 function pngBytes(image) {
@@ -380,7 +399,8 @@ async function addMenuTextures(entries,photo,project) {
       const ticks=Math.max(1,Math.round(project.interval/50));
       let properties=`from=./packtext_menu.png\nto=textures/gui/title/background/panorama_${i}.png\nx=0\ny=0\nw=${menu.width}\nh=${menu.height}\nduration=${ticks}\n`;
       for(let frame=0;frame<count;frame++){
-        const duration=Math.max(1,Math.round((frame+1)*project.interval/50)-Math.round(frame*project.interval/50));
+        const duration=project.frameTicks?.[frame] ??
+          Math.max(1,Math.round((frame+1)*project.interval/50)-Math.round(frame*project.interval/50));
         if(duration!==ticks) properties+=`duration.${frame}=${duration}\n`;
       }
       entries[`${animPath}/packtext_menu_${i}.properties`]=properties;
